@@ -61,7 +61,7 @@ in
     uv
 
     # Node (for various tools)
-    nodejs_20
+    nodejs_22
   ];
 
   modules.cli.claude.enable = true;

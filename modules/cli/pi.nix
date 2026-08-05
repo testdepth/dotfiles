@@ -11,10 +11,10 @@ let
   piCodingAgent = pkgs.writeShellApplication {
     name = "pi";
     runtimeInputs = [
-      pkgs.nodejs_20
+      pkgs.nodejs_22
     ];
     text = ''
-      exec ${pkgs.nodejs_20}/bin/npx --yes @earendil-works/pi-coding-agent@${piVersion} "$@"
+      exec ${pkgs.nodejs_22}/bin/npx --yes @earendil-works/pi-coding-agent@${piVersion} "$@"
     '';
   };
 in

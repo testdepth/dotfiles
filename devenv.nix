@@ -25,7 +25,7 @@
     uv
 
     # Node (for LSP servers)
-    nodejs_20
+    nodejs_22
 
     # Nix tools
     nil # Nix LSP
