@@ -97,51 +97,59 @@
     '';
 
     # Interactive shell config
-    interactiveShellInit = ''
-      # Bobthefish theme settings
-      set -g theme_display_git yes
-      set -g theme_display_git_dirty yes
-      set -g theme_display_git_untracked yes
-      set -g theme_display_git_ahead_verbose yes
-      set -g theme_display_git_dirty_verbose yes
-      set -g theme_display_git_stashed_verbose yes
-      set -g theme_display_git_default_branch yes
-      set -g theme_git_default_branches master main
-      set -g theme_show_exit_status yes
-      set -g theme_color_scheme dark
-      set -g theme_nerd_fonts yes
+    interactiveShellInit = lib.mkMerge [
+      ''
+        # Bobthefish theme settings
+        set -g theme_display_git yes
+        set -g theme_display_git_dirty yes
+        set -g theme_display_git_untracked yes
+        set -g theme_display_git_ahead_verbose yes
+        set -g theme_display_git_dirty_verbose yes
+        set -g theme_display_git_stashed_verbose yes
+        set -g theme_display_git_default_branch yes
+        set -g theme_git_default_branches master main
+        set -g theme_show_exit_status yes
+        set -g theme_color_scheme dark
+        set -g theme_nerd_fonts yes
 
-      # FZF key bindings (if fzf.fish is available)
-      if type -q fzf_configure_bindings
-        fzf_configure_bindings --directory=\cf --git_log=\cl --git_status=\cs --processes=\cp
-      end
+        # FZF key bindings (if fzf.fish is available)
+        if type -q fzf_configure_bindings
+          fzf_configure_bindings --directory=\cf --git_log=\cl --git_status=\cs --processes=\cp
+        end
 
-      # npm global prefix (avoids installing into read-only Nix store)
-      set -gx NPM_CONFIG_PREFIX $HOME/.npm-global
-      if test -d $HOME/.npm-global/bin
-        fish_add_path $HOME/.npm-global/bin
-      end
+        # npm global prefix (avoids installing into read-only Nix store)
+        set -gx NPM_CONFIG_PREFIX $HOME/.npm-global
+        if test -d $HOME/.npm-global/bin
+          fish_add_path $HOME/.npm-global/bin
+        end
 
-      # Cargo/Rust
-      if test -d $HOME/.cargo/bin
-        fish_add_path $HOME/.cargo/bin
-      end
+        # Cargo/Rust
+        if test -d $HOME/.cargo/bin
+          fish_add_path $HOME/.cargo/bin
+        end
 
-      # Homebrew (macOS)
-      if test -d /opt/homebrew/bin
-        fish_add_path /opt/homebrew/bin
-      end
-      # Cursor CLU
-      if test -d $HOME/.local/bin
-        fish_add_path --prepend $HOME/.local/bin
-      end
+        # Homebrew (macOS)
+        if test -d /opt/homebrew/bin
+          fish_add_path /opt/homebrew/bin
+        end
+        # Cursor CLU
+        if test -d $HOME/.local/bin
+          fish_add_path --prepend $HOME/.local/bin
+        end
 
-      # Fiberplane
-      if test -d $HOME/.fiberplane/bin
-        fish_add_path $HOME/.fiberplane/bin
-      end
+        # Fiberplane
+        if test -d $HOME/.fiberplane/bin
+          fish_add_path $HOME/.fiberplane/bin
+        end
 
-    '';
+      ''
+      # Runs after the hosts' mkAfter `brew shellenv` so OpenCode v2 shadows any Homebrew opencode
+      (lib.mkOrder 2000 ''
+        if test -d $HOME/.opencode/bin
+          fish_add_path --global --move --prepend --path $HOME/.opencode/bin
+        end
+      '')
+    ];
 
     # Plugins
     plugins = [
