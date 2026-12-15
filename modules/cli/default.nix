@@ -4,5 +4,6 @@
     ./cursor.nix
     ./pi.nix
     ./apm.nix
+    ./pr-agent.nix
   ];
 }

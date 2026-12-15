@@ -68,6 +68,7 @@ in
   modules.cli.cursor.enable = true;
   modules.cli.pi.enable = true;
   modules.cli.apm.enable = true;
+  modules.cli.pr-agent.enable = true;
 
   # Let home-manager manage itself
   programs.home-manager.enable = true;
