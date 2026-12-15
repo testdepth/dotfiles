@@ -6,9 +6,10 @@
 }:
 
 let
-  apply-nvim = pkgs.writeShellScriptBin "apply-nvim" (
-    lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./scripts/apply-nvim.sh)
+  apply = pkgs.writeShellScriptBin "apply" (
+    lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./scripts/apply.sh)
   );
+  apply-nvim = pkgs.writeShellScriptBin "apply-nvim" ''exec ${apply}/bin/apply "$@"'';
 in
 {
   # User info - set defaults, override in host-specific config
@@ -36,6 +37,7 @@ in
 
   # Core packages available everywhere
   home.packages = with pkgs; [
+    apply
     apply-nvim
 
     # CLI essentials

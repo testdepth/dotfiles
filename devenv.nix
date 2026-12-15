@@ -41,13 +41,11 @@
   scripts = {
     # Apply home-manager config
     apply.exec = ''
-      HOST=''${1:-$(hostname -s)}
-      echo "Applying home-manager configuration for $HOST..."
-      nix run home-manager -- switch --flake ".#$HOST"
+      DOTFILES="$DEVENV_ROOT" bash ${./scripts/apply.sh} "$@"
     '';
 
     apply-nvim.exec = ''
-      bash ${./scripts/apply-nvim.sh} "$@"
+      DOTFILES="$DEVENV_ROOT" bash ${./scripts/apply.sh} "$@"
     '';
 
     # Update flake inputs

@@ -29,7 +29,6 @@
       systems = [
         "x86_64-linux"
         "aarch64-linux"
-        "x86_64-darwin"
         "aarch64-darwin"
       ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
@@ -92,17 +91,7 @@
             pkgs = nixpkgs.legacyPackages.aarch64-darwin;
             modules = [
               ./home.nix
-              ./hosts/geraldbot
-            ];
-            extraSpecialArgs = { inherit inputs; };
-          };
-
-          # macOS Intel
-          "macbook-intel" = home-manager.lib.homeManagerConfiguration {
-            pkgs = nixpkgs.legacyPackages.x86_64-darwin;
-            modules = [
-              ./home.nix
-              ./hosts/macbook
+              ./hosts/openclaw
             ];
             extraSpecialArgs = { inherit inputs; };
           };
