@@ -5,9 +5,31 @@
   ...
 }:
 
+let
+  workIdentityFile = "~/.config/git/work.gitconfig";
+  workConditions = [
+    "gitdir/i:~/code/apc/"
+    "gitdir/i:~/code/com.redbull.*/"
+    "gitdir/i:~/code/it4cp/"
+    "gitdir/i:~/code/rbl/"
+    "gitdir/i:~/code/rbny/"
+    "gitdir/i:~/code/rbb/"
+    "gitdir/i:~/code/rbh/"
+    "gitdir/i:~/code/ecrbs/"
+    "hasconfig:remote.*.url:*Athlete-Performance-Data-Systems*"
+    "hasconfig:remote.*.url:*Red-Bull-*"
+    "hasconfig:remote.*.url:*Managed-Red-Bull-*"
+    "hasconfig:remote.*.url:*github.com-apc:*"
+  ];
+in
 {
   programs.git = {
     enable = true;
+
+    includes = map (condition: {
+      inherit condition;
+      path = workIdentityFile;
+    }) workConditions;
 
     # Settings (new unified config structure)
     settings = {
@@ -86,6 +108,8 @@
 
         # Cleanup
         cleanup = "!git branch --merged | grep -v '\\*\\|main\\|master' | xargs -n 1 git branch -d";
+
+        tree = ''! git ls-tree --full-name --name-only -t -r HEAD | sed -e "s/[^-][^\/]*\//   |/g" -e "s/|\([^ ]\)/|-- \1/"'';
       };
     };
 
