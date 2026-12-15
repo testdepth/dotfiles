@@ -16,10 +16,16 @@ in
 
   config = lib.mkIf cfg.enable {
     home.activation.apmGlobalInstall = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      apm_bin="/usr/local/bin/apm"
+      apm_bin=""
+      for candidate in /opt/homebrew/bin/apm /usr/local/bin/apm; do
+        if [ -x "$candidate" ]; then
+          apm_bin="$candidate"
+          break
+        fi
+      done
 
-      if [ ! -x "$apm_bin" ]; then
-        echo "[apm] apm not found at $apm_bin, skipping agent primitives install" >&2
+      if [ -z "$apm_bin" ]; then
+        echo "[apm] apm not found (brew install microsoft/apm/apm), skipping agent primitives install" >&2
       else
         # Remove Nix-managed symlinks that APM will now own.
         # These were previously managed by claude.nix via home.file.

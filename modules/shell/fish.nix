@@ -53,6 +53,15 @@
       # Push current branch and set upstream
       pub = "git push --set-upstream origin (git branch --show-current)";
 
+      # Export KEY=VALUE lines from a dotenv file into the current shell
+      envsource = ''
+        for line in (grep -v '^#' $argv)
+          set item (string split -m 1 '=' $line)
+          set -gx $item[1] $item[2]
+          echo "Exported key $item[1]"
+        end
+      '';
+
       # Create a new branch and check it out
       gn = ''
         git branch $argv[1]
@@ -76,6 +85,10 @@
 
     # Environment variables
     shellInit = ''
+      if test -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.fish
+        source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.fish
+      end
+
       # Ensure nix profile is in PATH early (needed for GUI-launched terminals)
       if test -d ~/.nix-profile/bin
         fish_add_path --prepend ~/.nix-profile/bin
@@ -140,6 +153,14 @@
         # Fiberplane
         if test -d $HOME/.fiberplane/bin
           fish_add_path $HOME/.fiberplane/bin
+        end
+
+        # .NET (Homebrew) and global dotnet tools
+        if test -d /opt/homebrew/opt/dotnet/libexec
+          set -gx DOTNET_ROOT /opt/homebrew/opt/dotnet/libexec
+        end
+        if test -d $HOME/.dotnet/tools
+          fish_add_path $HOME/.dotnet/tools
         end
 
       ''

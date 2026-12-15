@@ -5,5 +5,6 @@
     ./pi.nix
     ./apm.nix
     ./pr-agent.nix
+    ./opencode.nix
   ];
 }

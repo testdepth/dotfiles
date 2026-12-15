@@ -1,0 +1,13 @@
+{
+  "name": "nvim-coach",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MCP server for nvim config coaching",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  }
+}

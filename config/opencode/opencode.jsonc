@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "opencode-antigravity-acp"
+  ],
+  "mcp": {
+    "servers": {
+      "github-it": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:GITHUB_IT_MCP_TOKEN}"
+        }
+      },
+      "github-apc": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:GITHUB_APC_MCP_TOKEN}"
+        }
+      },
+      "atlassian": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v1/mcp/authv2"
+      },
+      "lucid": {
+        "type": "remote",
+        "url": "https://mcp.lucid.app/mcp"
+      }
+    }
+  },
+  // Accepted and preserved by V2, but V2 does not run language servers.
+  "lsp": true,
+  // V1 loaded ~/.claude/CLAUDE.md as the global fallback, and a project CLAUDE.md
+  // when no AGENTS.md exists. V2 only discovers AGENTS.md.
+  "instructions": ["~/.claude/CLAUDE.md", "CLAUDE.md"],
+  "permissions": [
+    // V1 asked before accessing paths outside the project; V2 allows by default.
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
+  "experimental": {
+    // V1 enabled the todowrite tool by default; V2 gates it behind this flag.
+    "todo": true
+  }
+}

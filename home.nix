@@ -24,6 +24,7 @@ in
   imports = [
     ./modules/shell/fish.nix
     ./modules/git
+    ./modules/ssh
     ./modules/terminal/ghostty.nix
     ./modules/cli
   ];
@@ -71,6 +72,7 @@ in
   modules.cli.pi.enable = true;
   modules.cli.apm.enable = true;
   modules.cli.pr-agent.enable = true;
+  modules.cli.opencode.enable = true;
 
   # Let home-manager manage itself
   programs.home-manager.enable = true;

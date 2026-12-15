@@ -1,15 +1,24 @@
 {
-  "defaultProvider": "openai-codex",
+  "defaultProvider": "anthropic-vertex",
+  "defaultModel": "claude-sonnet-4-6",
   "defaultThinkingLevel": "high",
-  "collapseChangelog": true,
-  "enableInstallTelemetry": false,
   "packages": [
-    "npm:pi-mcp-adapter"
+    "npm:pi-mcp-adapter",
+    "npm:pi-cursor-provider",
+    "npm:@ifi/pi-plan",
+    "npm:pi-ghostty",
+    "git:github.com/tmustier/pi-extensions",
+    "npm:pi-subagents",
+    "npm:pi-web-access",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "git:github.com/twoGiants/pi-anthropic-vertex"
   ],
   "skills": [
     "~/.claude/skills",
     "~/.codex/skills",
     "~/.cursor/skills",
     "~/.cursor/skills-cursor"
-  ]
+  ],
+  "collapseChangelog": true,
+  "enableInstallTelemetry": false
 }
