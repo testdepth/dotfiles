@@ -1,1 +1,0 @@
-return { server = "bashls", config = {} }

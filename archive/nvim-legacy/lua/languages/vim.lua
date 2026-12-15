@@ -1,1 +1,0 @@
-return { server = "vimls", config = {} }

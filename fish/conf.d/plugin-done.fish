@@ -1,1 +1,0 @@
-/nix/store/mr1vmxb61nly80dly47y8kb8dxs810fg-home-manager-files/.config/fish/conf.d/plugin-done.fish
