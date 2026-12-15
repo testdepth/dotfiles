@@ -1,258 +1,159 @@
 # Mark's Dotfiles
 
-Reproducible dotfiles using **Nix**, **devenv**, and **home-manager**.
+Reproducible macOS setup with **Nix**, **home-manager** and **devenv**, plus a **Brewfile** for the things Nix doesn't cover.
 
-## New Machine Setup (Complete Guide)
+| Layer | Manages | Entry point |
+|-------|---------|-------------|
+| home-manager | shell, git, SSH aliases, Ghostty, Neovim, CLI tools, AI tool configs | `apply` |
+| Homebrew | cloud CLIs, languages, GUI apps, fonts | `Brewfile` |
+| post-install | native installers, uv/pipx/npm/dotnet tools, Claude MCP servers, keys | `scripts/post-install.sh` |
 
-### Step 1: Install Xcode Command Line Tools
+The clone always lives at **`~/code/dotfiles`**: the APM module and the work git identity rules rely on it.
+
+## New Mac
+
+### 1. On the old Mac
+
+```bash
+~/code/dotfiles/scripts/migration-check.sh
+```
+
+This lists repos with uncommitted, stashed or unpushed work (and gitignored `.env`/`.envrc` files), the files worth copying, and the credentials to recreate instead of copying. Push or save what matters. To copy `~/code` over the network later, enable **System Settings → General → Sharing → Remote Login**.
+
+### 2. On the new Mac
+
+Sign in and let IT/Company Portal finish first. Then:
 
 ```bash
 xcode-select --install
 ```
-Click "Install" in the dialog. Wait ~5-10 minutes.
-
-### Step 2: Generate SSH Key & Add to GitHub
 
 ```bash
-# Generate SSH key
-ssh-keygen -t ed25519 -C "testdepth@users.noreply.github.com"
-
-# Start ssh-agent and add key
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
-
-# Copy public key to clipboard
-pbcopy < ~/.ssh/id_ed25519.pub
+git clone https://github.com/testdepth/dotfiles.git ~/code/dotfiles
 ```
-
-Add key at https://github.com/settings/keys, then verify:
-```bash
-ssh -T git@github.com
-```
-
-### Step 3: Install Nix
-
-Install Nix via the recommended multi-user installation. Open a Terminal (by pressing [Cmd] + [Space] and typing terminal) and run the following command:
 
 ```bash
-sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)
+~/code/dotfiles/scripts/bootstrap.sh
 ```
 
-**Restart terminal** after installation.
+`bootstrap.sh` is safe to re-run. It:
 
-### Step 4: Enable Flakes
+1. installs Nix (official multi-user installer) and enables flakes
+2. runs `apply` (home-manager), backing up conflicting files as `*.pre-dotfiles`
+3. installs Homebrew, trusts the Brewfile's taps, runs `brew bundle`
+4. runs `post-install.sh`: Claude Code, OpenCode, cursor-agent, poetry, uv/pipx/npm/dotnet tools, Claude MCP servers, the work git identity (asks for the email) and **new SSH keys** (`~/.ssh/github-{personal,apc,rb}`, public keys printed at the end)
+5. sets fish as the login shell, switches this repo's remote to SSH once the personal key works, runs `direnv allow`
+
+### 3. Finish by hand
+
+- Add each new public key to its GitHub account; revoke the old Mac's keys afterwards
+- Copy from the old Mac: the `rsync` command and file list that `migration-check.sh` printed (`~/code`, `~/.agents/skills`, `~/.claude/projects`, `~/.config/git/work.gitconfig`, `~/.dbt/profiles.yml`, `~/.kube/config`, …)
+- Sign in: `gh auth login`, `gcloud auth login`, `gcloud auth application-default login`, `az login`, `aws configure sso`, `docker login`, `opencode auth login`
+- OpenCode MCP tokens: `set -Ux GITHUB_IT_MCP_TOKEN …` and `set -Ux GITHUB_APC_MCP_TOKEN …`
+- Apps outside the Brewfile: Docker Desktop and Chrome (Self Service), fp (Fiberplane), App Store apps
+- Open Ghostty, run `nvim` once to install plugins
+
+Then check:
 
 ```bash
-mkdir -p ~/.config/nix
-echo "experimental-features = nix-command flakes" > ~/.config/nix/nix.conf
+~/code/dotfiles/scripts/migration-check.sh --verify
 ```
 
-### Step 5: Clone dotfiles
+## Daily use
 
 ```bash
-git clone git@github.com:testdepth/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles
+apply                 # home-manager switch; picks the config by hostname, then $USER, else macbook
+apply shark           # a specific config
+apply -b backup       # back up files that are in the way
+brew bundle --file ~/code/dotfiles/Brewfile
 ```
 
-### Step 6: Apply configuration (installs direnv)
+Inside the repo (devenv shell): `update` (flake inputs), `fmt` (nixfmt). `apply-nvim` is the same as `apply`.
 
-Home Manager installs `direnv`, `nix-direnv`, and the Fish hook (`programs.direnv` in `modules/shell/fish.nix`). Do not also install direnv with `nix profile install`; remove any existing profile copy first: `nix profile remove direnv`.
+## Adding dotfiles
 
-```bash
-apply
+Files in `~/.config`:
+
+```nix
+xdg.configFile."app/config.toml".source = ./config/app/config.toml;
 ```
 
-Or: `nix run home-manager -- switch --flake .#macbook`
+Files in `~`:
 
-Then trust this repo’s `.envrc`:
-
-```bash
-direnv allow
+```nix
+home.file.".somerc".source = ./.somerc;
 ```
 
-Wait for devenv to build (~2–5 min first time).
+Then `git add` the new files (flakes only see tracked files) and run `apply`.
 
-### Step 7: Set Fish as Default Shell
+Configs that tools rewrite themselves (Claude, Cursor, pi, OpenCode settings) are **copied when missing** instead of symlinked, so local edits survive `apply`. Update the repo copy when you want a change to reach new machines.
 
-```bash
-echo $(which fish) | sudo tee -a /etc/shells
-chsh -s $(which fish)
-```
-**Restart terminal** to use fish.
-
-### Step 8: Install Ghostty
-
-Download from https://ghostty.org/download or:
-```bash
-brew install --cask ghostty
-```
-
-### Step 9: Initialize Neovim
-
-LazyVim config is installed automatically via `apply`. Just run neovim to install plugins:
-```bash
-nvim  # Wait for plugins to install, then :q
-```
-
-### Step 10: Install Claude Code (Optional)
-
-```bash
-npm install -g @anthropic-ai/claude-code
-```
-
-### Quick Reference
-
-| Step | Command | Time |
-|------|---------|------|
-| Xcode tools | `xcode-select --install` | 5-10 min |
-| SSH key | `ssh-keygen -t ed25519` | 1 min |
-| Nix | `curl ... \| sh` | 2-3 min |
-| Enable flakes | `echo ... > ~/.config/nix/nix.conf` | 10 sec |
-| Clone | `git clone ... ~/.dotfiles` | 1 min |
-| Apply + direnv | `apply` then `direnv allow` | 2-5 min |
-| Fish shell | `chsh -s $(which fish)` | 10 sec |
-| Ghostty | Download/brew | 1 min |
-| Neovim | `nvim` (plugins auto-install) | 1 min |
-
-**Total: ~20-30 minutes**
-
----
-
-## Existing Machine Update
-
-```bash
-cd ~/.dotfiles
-nix flake update   # Update dependencies
-apply              # Full home-manager switch
-apply-nvim         # Same as apply (shorthand when you only changed config/nvim/)
-```
-
-`apply-nvim` is on your PATH after a successful `apply`. Home Manager cannot activate only Neovim; both commands run a full profile switch.
+**This repo is public.** Keep tokens, work emails and internal details out of it: use `{env:VAR}` placeholders or local files like `~/.config/git/work.gitconfig`.
 
 ## Structure
 
 ```
-~/.dotfiles/
-├── flake.nix              # Nix flake entry point
-├── flake.lock             # Locked dependencies
-├── devenv.nix             # Development shell
-├── home.nix               # Base home-manager config
-├── .envrc                 # direnv configuration
-│
-├── modules/               # Modular configurations
-│   ├── shell/fish.nix     # Fish shell + bobthefish prompt
-│   ├── terminal/ghostty.nix  # Ghostty terminal
-│   └── git/default.nix    # Git configuration
-│
-├── config/                # Application configs (symlinked via home-manager)
-│   └── nvim/              # Neovim (LazyVim)
-│
-├── hosts/                 # Machine-specific configs
-│   └── macbook/           # macOS configuration
-│
-├── scripts/               # Helper scripts
-│   └── bootstrap.sh       # New machine setup
-│
-├── .claude/               # Claude Code settings
-│   └── CLAUDE.md          # AI assistant instructions
-│
-└── AGENTS.md              # AI coding guidelines
+~/code/dotfiles/
+├── flake.nix              # home-manager configs + devenv shell
+├── home.nix               # base config shared by all hosts
+├── devenv.nix             # repo dev shell (apply, update, fmt)
+├── Brewfile               # Homebrew taps, formulae, casks
+├── hosts/                 # per-machine overrides
+├── modules/
+│   ├── shell/fish.nix     # fish, direnv, fzf, zoxide
+│   ├── git/               # git, delta, gh, lazygit, work identity rules
+│   ├── ssh/               # GitHub identity aliases
+│   ├── terminal/ghostty.nix
+│   └── cli/               # claude, cursor, pi, opencode, apm, pr-agent
+├── config/                # files linked or copied by the modules
+│   ├── nvim/              # LazyVim
+│   ├── claude/            # global settings, nvim-coach MCP server
+│   ├── opencode/  pi/  cursor/
+├── agent-config/          # APM package: skills and agents for all AI tools
+└── scripts/
+    ├── bootstrap.sh       # new machine
+    ├── post-install.sh    # tools outside Nix and Homebrew
+    ├── migration-check.sh # old Mac audit / new Mac verify
+    └── apply.sh           # the apply command
 ```
-
-## Adding New Dotfiles
-
-To add a new config that gets symlinked automatically via `apply`:
-
-**1. For files in `~/.config/`** (XDG config directory):
-```nix
-# In home.nix
-xdg.configFile."app/config.toml" = {
-  source = ./config/app/config.toml;
-  # Use recursive = true for directories
-};
-```
-
-**2. For files in `~/`** (home directory):
-```nix
-# In home.nix
-home.file = {
-  ".somerc".source = ./.somerc;
-  ".config-dir" = {
-    source = ./config-dir;
-    recursive = true;
-  };
-};
-```
-
-**3. Add to git and apply:**
-```bash
-git add <new-files>
-apply
-```
-
-## Workflow: Claude Code + Neovim + Ghostty
-
-This setup is optimized for the [Claude Code + Neovim workflow](https://danielmiessler.com/blog/replacing-cursor-with-neovim-claude-code).
-
-### 3-Pane Layout
-
-```
-+------------------+------------------+
-|                  |                  |
-|   Claude Code    |     Neovim       |
-|                  |                  |
-|                  +------------------+
-|                  |      Shell       |
-+------------------+------------------+
-```
-
-### Ghostty Keybindings
-
-- `Cmd+D` - Split right (for Neovim)
-- `Cmd+Shift+T` - Split down (for shell)
-- `Ctrl+H/J/K/L` - Navigate between panes (vim-style)
-- `Cmd+W` - Close pane
-
-### Setup
-
-1. Open Ghostty
-2. `Cmd+D` to create right pane
-3. `Cmd+Shift+T` to create bottom pane
-4. Run `claude` in left pane
-5. Open files with `nvim` in right pane
-
-## Neovim
-
-Uses [LazyVim starter](https://github.com/LazyVim/starter). Config is in `config/nvim/` and symlinked via home-manager.
 
 ## Configurations
 
-| Configuration | Description |
-|---------------|-------------|
-| `macbook` | macOS Apple Silicon |
-| `macbook-intel` | macOS Intel |
-| `shark` | macOS Apple Silicon (shark) |
+| Configuration | Machine |
+|---------------|---------|
+| `macbook` | Apple Silicon Mac, user `matkins1` (default) |
+| `shark` | Apple Silicon Mac, user `shark` |
+| `gerald` | Apple Silicon Mac, user `gerald` |
+| `openclaw` | Apple Silicon Mac, service user `geraldbot` |
 | `linux` | Linux x86_64 |
 
-## Commands
+Intel Macs are not supported: nixpkgs 26.11 dropped `x86_64-darwin`.
 
-Available in the devenv shell:
+## Workflow: Claude Code + Neovim + Ghostty
 
-```bash
-apply   # Apply home-manager configuration
-update  # Update flake inputs
-fmt     # Format Nix files
+Based on the [Claude Code + Neovim workflow](https://danielmiessler.com/blog/replacing-cursor-with-neovim-claude-code).
+
+```
++------------------+------------------+
+|   Claude Code    |     Neovim       |
++------------------+------------------+
+|              Shell                  |
++-------------------------------------+
 ```
 
-## Requirements
+| Ghostty | Action |
+|---------|--------|
+| `Cmd+D` | split right |
+| `Cmd+Shift+D` | split down |
+| `Cmd+Option+Arrows` | move between panes |
+| `Cmd+Ctrl+H/J/K/L` | resize |
+| `Cmd+=` | equalize |
+| `Cmd+W` | close pane |
 
-- [Nix](https://nixos.org/) (with flakes enabled)
-- [direnv](https://direnv.net/)
-- [Ghostty](https://ghostty.org/) (terminal)
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview) (optional)
+Inside Neovim, `Ctrl+H/J/K/L` moves between splits. See [cheatsheet.md](cheatsheet.md).
 
 ## Credits
 
 - [LazyVim](https://www.lazyvim.org/)
 - [Daniel Miessler's workflow](https://danielmiessler.com/blog/replacing-cursor-with-neovim-claude-code)
-- [dejanr/dotfiles](https://github.com/dejanr/dotfiles) - Structure inspiration
+- [dejanr/dotfiles](https://github.com/dejanr/dotfiles) for structure ideas

@@ -17,10 +17,14 @@ resolve_config() {
       return
     fi
   done
-  echo macbook
+  if [[ "$(uname -s)" == Linux ]]; then echo linux; else echo macbook; fi
 }
 
-CONFIG="${1:-$(resolve_config)}"
-shift || true
+CONFIG=""
+if [[ $# -gt 0 && "$1" != -* ]]; then
+  CONFIG="$1"
+  shift
+fi
+CONFIG="${CONFIG:-$(resolve_config)}"
 echo "Applying home-manager configuration '$CONFIG' from $REPO..."
 exec nix run home-manager -- switch --flake ".#$CONFIG" "$@"

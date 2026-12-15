@@ -1,115 +1,105 @@
 #!/usr/bin/env bash
+# New machine setup. Clone first, then run from the clone:
+#   git clone https://github.com/testdepth/dotfiles.git ~/code/dotfiles
+#   ~/code/dotfiles/scripts/bootstrap.sh
+# Re-runnable: each step skips what is already done.
 set -euo pipefail
 
-# =============================================================================
-# Dotfiles Bootstrap Script
-# =============================================================================
-# This script sets up a new machine with Nix, home-manager, and dotfiles.
-#
-# Usage:
-#   curl -fsSL https://raw.githubusercontent.com/testdepth/dotfiles/main/scripts/bootstrap.sh | bash
-#
-# Or after cloning:
-#   ./scripts/bootstrap.sh
-# =============================================================================
+export DOTFILES="${DOTFILES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+REPO_SSH="git@github.com-personal:testdepth/dotfiles.git"
+NIX_PROFILE="$HOME/.nix-profile/bin"
 
-echo ""
-echo "======================================"
-echo "  Dotfiles Bootstrap"
-echo "======================================"
-echo ""
+step() { printf '\n==> %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+is_mac() { [[ "$(uname -s)" == Darwin ]]; }
 
-# Detect OS
-OS="$(uname -s)"
-ARCH="$(uname -m)"
-
-echo "Detected: $OS ($ARCH)"
-echo ""
-
-# =============================================================================
-# Install Nix
-# =============================================================================
-
-if ! command -v nix &> /dev/null; then
-    echo "Installing Nix..."
-    
-    # Use Determinate Systems installer (recommended)
-    curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
-    
-    # Source Nix
-    if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
-        . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
-    fi
-    
-    echo "Nix installed successfully!"
-else
-    echo "Nix is already installed."
+if [[ "$DOTFILES" != "$HOME/code/dotfiles" ]]; then
+  echo "warning: clone is at $DOTFILES; the APM module expects ~/code/dotfiles" >&2
 fi
 
-echo ""
-
-# =============================================================================
-# Clone dotfiles (if not already in repo)
-# =============================================================================
-
-DOTFILES_DIR="$HOME/.dotfiles"
-
-if [ ! -d "$DOTFILES_DIR" ]; then
-    echo "Cloning dotfiles..."
-    git clone https://github.com/testdepth/dotfiles.git "$DOTFILES_DIR"
-    echo "Dotfiles cloned to $DOTFILES_DIR"
-else
-    echo "Dotfiles already exist at $DOTFILES_DIR"
+if is_mac; then
+  step "Xcode Command Line Tools"
+  if xcode-select -p >/dev/null 2>&1; then
+    echo "ok"
+  else
+    xcode-select --install
+    echo "Finish the installer dialog, then re-run this script."
+    exit 1
+  fi
 fi
 
-cd "$DOTFILES_DIR"
-
-echo ""
-
-# =============================================================================
-# Determine home-manager configuration
-# =============================================================================
-
-if [ "$OS" = "Darwin" ]; then
-    if [ "$ARCH" = "arm64" ]; then
-        HM_CONFIG="macbook"
-    else
-        HM_CONFIG="macbook-intel"
-    fi
+step "Nix"
+if have nix || [ -x /nix/var/nix/profiles/default/bin/nix ]; then
+  echo "ok"
 else
-    HM_CONFIG="linux"
+  sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install) --daemon
+fi
+if [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]; then
+  # shellcheck disable=SC1091
+  . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+fi
+mkdir -p "$HOME/.config/nix"
+if ! grep -qs '^experimental-features' "$HOME/.config/nix/nix.conf"; then
+  echo "experimental-features = nix-command flakes" >>"$HOME/.config/nix/nix.conf"
 fi
 
-echo "Using home-manager configuration: $HM_CONFIG"
-echo ""
+step "Home Manager"
+bash "$DOTFILES/scripts/apply.sh" -b pre-dotfiles
+export PATH="$NIX_PROFILE:$PATH"
 
-# =============================================================================
-# Apply home-manager configuration
-# =============================================================================
+if is_mac; then
+  step "Homebrew"
+  if [ ! -x /opt/homebrew/bin/brew ]; then
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
+  eval "$(/opt/homebrew/bin/brew shellenv)"
 
-echo "Applying home-manager configuration..."
-echo "This may take a few minutes on first run..."
-echo ""
+  step "Brewfile taps (tapped and trusted so their formulae can load)"
+  while read -r tap; do
+    brew tap "$tap"
+    brew trust --tap "$tap" || echo "warning: could not trust $tap" >&2
+  done < <(sed -nE 's/^tap "([^"]+)".*/\1/p' "$DOTFILES/Brewfile")
 
-nix run home-manager -- switch --flake ".#$HM_CONFIG"
+  step "Brewfile"
+  if ! brew bundle --file "$DOTFILES/Brewfile"; then
+    echo "warning: some Brewfile entries failed; fix and re-run: brew bundle --file $DOTFILES/Brewfile" >&2
+  fi
 
-echo ""
-echo "Setting up direnv for this repo..."
-if command -v direnv &> /dev/null; then
-    direnv allow
-else
-    echo "Warning: direnv not on PATH yet; open a new shell and run: cd $DOTFILES_DIR && direnv allow"
+  step "Rebuild Home Manager now that Homebrew tools exist (APM step)"
+  bash "$DOTFILES/scripts/apply.sh"
 fi
 
-echo ""
-echo "======================================"
-echo "  Bootstrap Complete!"
-echo "======================================"
-echo ""
-echo "Next steps:"
-echo "  1. Restart your terminal (or run: exec fish)"
-echo "  2. Install Ghostty from: https://ghostty.org/download"
-echo "  3. Install Claude Code: npm install -g @anthropic-ai/claude-code"
-echo ""
-echo "Your dotfiles are at: $DOTFILES_DIR"
-echo ""
+step "Tools outside Nix and Homebrew"
+bash "$DOTFILES/scripts/post-install.sh"
+
+if is_mac; then
+  step "Login shell"
+  fish_path="$NIX_PROFILE/fish"
+  if [[ "$(dscl . -read "/Users/$USER" UserShell 2>/dev/null)" == *"$fish_path" ]]; then
+    echo "ok"
+  else
+    grep -qxF "$fish_path" /etc/shells || echo "$fish_path" | sudo tee -a /etc/shells >/dev/null
+    chsh -s "$fish_path"
+  fi
+fi
+
+step "Dotfiles remote"
+if ssh -T -o BatchMode=yes -o ConnectTimeout=5 git@github.com-personal 2>&1 | grep -q 'successfully authenticated'; then
+  git -C "$DOTFILES" remote set-url origin "$REPO_SSH"
+  echo "origin → $REPO_SSH"
+else
+  echo "After adding the github-personal key to GitHub:"
+  echo "  git -C $DOTFILES remote set-url origin $REPO_SSH"
+fi
+
+step "direnv"
+(cd "$DOTFILES" && "$NIX_PROFILE/direnv" allow)
+
+cat <<EOF
+
+Done. Next:
+  1. Copy files from the old Mac (run scripts/migration-check.sh there for the list)
+  2. Sign in to the CLIs listed above and set the OpenCode MCP tokens
+  3. Open Ghostty, run nvim once to install plugins
+  4. Check everything: $DOTFILES/scripts/migration-check.sh --verify
+EOF
