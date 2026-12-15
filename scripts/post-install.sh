@@ -70,7 +70,7 @@ if have claude; then
   if claude mcp get nvim-coach >/dev/null 2>&1; then
     echo "ok       nvim-coach"
   else
-    (cd "$DOTFILES/config/claude/nvim-coach" && npm ci --silent --no-audit --no-fund)
+    (cd "$DOTFILES/config/claude/nvim-coach" && npm install --silent --no-audit --no-fund)
     claude mcp add --scope user nvim-coach -- node "$DOTFILES/config/claude/nvim-coach/index.js"
   fi
   if claude mcp get chrome-devtools >/dev/null 2>&1; then

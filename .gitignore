@@ -37,3 +37,6 @@ result-*
 
 # APM dependencies
 apm_modules/
+
+# Lockfile would record the machine's npm registry; resolved at install time instead
+config/claude/nvim-coach/package-lock.json
