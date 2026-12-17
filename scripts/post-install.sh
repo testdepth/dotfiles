@@ -111,6 +111,6 @@ cat <<'EOF'
   - Sign in:  gh auth login · gcloud auth login && gcloud auth application-default login
               az login · aws configure sso · docker login · opencode auth login
   - Apps not in the Brewfile: Docker Desktop, Chrome (Self Service), fp (Fiberplane),
-    App Store apps (MiniPlay, Pages, Microsoft To Do, Windows App)
+    App Store apps (Pages, Microsoft To Do, German English Dictionary, Windows App)
   - Then run: scripts/migration-check.sh --verify
 EOF

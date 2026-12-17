@@ -78,8 +78,9 @@ if is_mac; then
   if [[ "$(dscl . -read "/Users/$USER" UserShell 2>/dev/null)" == *"$fish_path" ]]; then
     echo "ok"
   else
-    # sudo can be restricted on managed Macs; Ghostty starts fish either way
-    if { grep -qxF "$fish_path" /etc/shells || echo "$fish_path" | sudo tee -a /etc/shells >/dev/null; } &&
+    # Managed Macs may refuse sudo for programs outside the system folders (Nix, Homebrew),
+    # so use the system tee. Ghostty starts fish either way.
+    if { grep -qxF "$fish_path" /etc/shells || echo "$fish_path" | sudo /usr/bin/tee -a /etc/shells >/dev/null; } &&
       chsh -s "$fish_path"; then
       echo "login shell → $fish_path"
     else
