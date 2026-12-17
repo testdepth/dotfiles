@@ -21,6 +21,7 @@ in
     home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       settings_file="$HOME/.claude/settings.json"
       if [ -L "$settings_file" ] || [ ! -f "$settings_file" ]; then
+        $DRY_RUN_CMD mkdir -p "$(dirname "$settings_file")"
         $DRY_RUN_CMD rm -f "$settings_file"
         $DRY_RUN_CMD cp ${../../config/claude/settings.json} "$settings_file"
         $DRY_RUN_CMD chmod 644 "$settings_file"
