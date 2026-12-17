@@ -22,7 +22,7 @@ This lists repos with uncommitted, stashed or unpushed work (and gitignored `.en
 
 ### 2. On the new Mac
 
-Sign in and let IT/Company Portal finish first, and sign in to the App Store so `brew bundle` can install the App Store apps. You need admin rights (Nix and Homebrew use `sudo`). Keep the same user name as on the old Mac if you can: git worktrees, Claude Code project memory and direnv's allow list store full paths. Then:
+Sign in and let IT/Company Portal finish first. You need admin rights (Nix and Homebrew use `sudo`). Keep the same user name as on the old Mac if you can: git worktrees, Claude Code project memory and direnv's allow list store full paths. Then:
 
 ```bash
 xcode-select --install
@@ -52,7 +52,7 @@ If `brew bundle` stops at "already an App at …" because IT installed that app 
 - Copy from the old Mac: the `rsync` command and file list that `migration-check.sh` printed (`~/code`, `~/.agents/skills`, `~/.claude/projects`, `~/.config/git/work.gitconfig`, `~/.dbt/profiles.yml`, `~/.kube/config`, fish history, direnv's allow list, fonts installed by hand, …). Skip Desktop and Documents if iCloud syncs them
 - Sign in: `gh auth login`, `gcloud auth login`, `gcloud auth application-default login`, `az login`, `aws configure sso`, `docker login`, `opencode auth login`
 - OpenCode MCP tokens: create new ones, then `set -Ux GITHUB_IT_MCP_TOKEN …` and `set -Ux GITHUB_APC_MCP_TOKEN …`
-- Apps outside the Brewfile: Docker Desktop and Chrome (Self Service), fp (Fiberplane), Pages (App Store). Intel-only apps need Rosetta: `softwareupdate --install-rosetta`
+- Apps outside the Brewfile: Docker Desktop and Chrome (Self Service), fp (Fiberplane), App Store apps (Pages, Microsoft To Do, Windows App, …: company policy blocks installing them with `mas`). Intel-only apps need Rosetta: `softwareupdate --install-rosetta`
 - Open Ghostty, run `nvim` once to install plugins
 
 Then check:

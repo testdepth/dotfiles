@@ -78,8 +78,13 @@ if is_mac; then
   if [[ "$(dscl . -read "/Users/$USER" UserShell 2>/dev/null)" == *"$fish_path" ]]; then
     echo "ok"
   else
-    grep -qxF "$fish_path" /etc/shells || echo "$fish_path" | sudo tee -a /etc/shells >/dev/null
-    chsh -s "$fish_path"
+    # sudo can be restricted on managed Macs; Ghostty starts fish either way
+    if { grep -qxF "$fish_path" /etc/shells || echo "$fish_path" | sudo tee -a /etc/shells >/dev/null; } &&
+      chsh -s "$fish_path"; then
+      echo "login shell → $fish_path"
+    else
+      echo "warning: could not make fish the login shell; add $fish_path to /etc/shells, then: chsh -s $fish_path" >&2
+    fi
   fi
 fi
 
