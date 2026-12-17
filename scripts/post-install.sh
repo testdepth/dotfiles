@@ -5,7 +5,7 @@ set -euo pipefail
 
 DOTFILES="${DOTFILES:-$HOME/code/dotfiles}"
 export NPM_CONFIG_PREFIX="$HOME/.npm-global"
-export PATH="$HOME/.local/bin:$NPM_CONFIG_PREFIX/bin:$HOME/.opencode/bin:$HOME/.dotnet/tools:$HOME/.nix-profile/bin:/opt/homebrew/bin:$PATH"
+export PATH="$HOME/.local/bin:$NPM_CONFIG_PREFIX/bin:$HOME/.opencode/bin:$HOME/.nix-profile/bin:/opt/homebrew/bin:$PATH"
 
 step() { printf '\n==> %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -27,13 +27,8 @@ ensure opencode bash -c 'curl -fsSL https://opencode.ai/install | bash'
 ensure cursor-agent bash -c 'curl -fsS https://cursor.com/install | bash'
 ensure poetry bash -c 'curl -sSL https://install.python-poetry.org | python3 -'
 
-step "uv and pipx tools"
+step "uv tools"
 ensure keyring uv tool install keyring --with keyrings-google-artifactregistry-auth
-if have pipx; then
-  ensure whisper pipx install openai-whisper
-else
-  echo "skip     pipx missing (run brew bundle first)"
-fi
 
 step "npm globals"
 mkdir -p "$NPM_CONFIG_PREFIX"
@@ -55,13 +50,6 @@ if ((${#missing[@]})); then
   npm install -g "${missing[@]}"
 else
   echo "ok       ${#npm_globals[@]} packages"
-fi
-
-step "dotnet tools"
-if have dotnet; then
-  ensure a365 dotnet tool install -g microsoft.agents.a365.devtools.cli
-else
-  echo "skip     dotnet missing (run brew bundle first)"
 fi
 
 step "Claude Code MCP servers"

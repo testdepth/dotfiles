@@ -155,14 +155,6 @@
           fish_add_path $HOME/.fiberplane/bin
         end
 
-        # .NET (Homebrew) and global dotnet tools
-        if test -d /opt/homebrew/opt/dotnet/libexec
-          set -gx DOTNET_ROOT /opt/homebrew/opt/dotnet/libexec
-        end
-        if test -d $HOME/.dotnet/tools
-          fish_add_path $HOME/.dotnet/tools
-        end
-
       ''
       # Runs after the hosts' mkAfter `brew shellenv` so OpenCode v2 shadows any Homebrew opencode
       (lib.mkOrder 2000 ''

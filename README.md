@@ -6,7 +6,7 @@ Reproducible macOS setup with **Nix**, **home-manager** and **devenv**, plus a *
 |-------|---------|-------------|
 | home-manager | shell, git, SSH aliases, Ghostty, Neovim, CLI tools, AI tool configs | `apply` |
 | Homebrew | cloud CLIs, languages, GUI apps, fonts | `Brewfile` |
-| post-install | native installers, uv/pipx/npm/dotnet tools, Claude MCP servers, keys | `scripts/post-install.sh` |
+| post-install | native installers, uv and npm tools, Claude MCP servers, keys | `scripts/post-install.sh` |
 
 The clone always lives at **`~/code/dotfiles`**: the APM module and the work git identity rules rely on it.
 
@@ -41,7 +41,7 @@ git clone https://github.com/testdepth/dotfiles.git ~/code/dotfiles
 1. installs Nix (official multi-user installer) and enables flakes
 2. runs `apply` (home-manager), backing up conflicting files as `*.pre-dotfiles`
 3. installs Homebrew, trusts the Brewfile's taps, runs `brew bundle`
-4. runs `post-install.sh`: Claude Code, OpenCode, cursor-agent, poetry, uv/pipx/npm/dotnet tools, Claude MCP servers, the work git identity (asks for the email) and **new SSH keys** (`~/.ssh/github-{personal,apc,rb}`, public keys printed at the end)
+4. runs `post-install.sh`: Claude Code, OpenCode, cursor-agent, poetry, uv and npm tools, Claude MCP servers, the work git identity (asks for the email) and **new SSH keys** (`~/.ssh/github-{personal,apc,rb}`, public keys printed at the end)
 5. sets fish as the login shell, switches this repo's remote to SSH once the personal key works, runs `direnv allow`
 
 If `brew bundle` stops at "already an App at …" because IT installed that app first, run `brew install --cask --adopt <cask>`, or move the app to the Trash and run `brew bundle` again.

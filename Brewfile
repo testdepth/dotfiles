@@ -19,7 +19,6 @@ brew "kubernetes-cli"
 brew "k9s"
 
 # Languages and build tools
-brew "dotnet"
 brew "gcc"
 brew "go"
 brew "maven"
@@ -27,7 +26,6 @@ brew "powershell"
 brew "python@3.11"
 brew "python@3.12"
 brew "pyenv-virtualenv"
-brew "pipx"
 brew "atlassian/tap/atlassian-plugin-sdk"
 
 # Data
