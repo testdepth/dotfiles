@@ -6,6 +6,7 @@
 set -euo pipefail
 
 CODE_DIR="$HOME/code"
+DOTFILES="$(cd "$(dirname "$0")/.." && pwd)"
 MODE=audit
 for arg in "$@"; do
   case "$arg" in
@@ -20,10 +21,11 @@ done
 
 COPY_PATHS=(
   .config/git/work.gitconfig
-  .ssh/config
   .agents/skills
   .claude/projects
   .config/nvim/lazy-lock.json
+  .local/share/fish/fish_history
+  .local/share/direnv/allow
   .dbt/profiles.yml
   .kube/config
   .snowflake
@@ -84,10 +86,39 @@ audit_repos() {
 
 audit_files() {
   section "Copy to the new Mac (not in git)"
-  local p
+  local p note icloud=""
+  [ -d "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Desktop" ] && icloud="  (iCloud syncs it: comes back by itself, don't copy)"
   for p in "${COPY_PATHS[@]}"; do
-    [ -e "$HOME/$p" ] && printf '  %-40s %s\n' "~/$p" "$(size_of "$HOME/$p")"
+    [ -e "$HOME/$p" ] || continue
+    case "$p" in Desktop | Documents) note="$icloud" ;; *) note="" ;; esac
+    printf '  %-40s %s%s\n' "~/$p" "$(size_of "$HOME/$p")" "$note"
   done
+  # Fonts installed by hand: skip Home Manager's subfolder and the Brewfile's font casks
+  local f fam casks cask hand=""
+  casks=$(sed -n 's/^cask "font-\([^"]*\)".*/\1/p' "$DOTFILES/Brewfile" 2>/dev/null | tr -d '-')
+  for f in "$HOME"/Library/Fonts/*.ttf "$HOME"/Library/Fonts/*.otf "$HOME"/Library/Fonts/*.ttc; do
+    [ -f "$f" ] || continue
+    fam=$(basename "$f")
+    fam=${fam%%[-_.]*}
+    for cask in $casks; do
+      case "$(printf '%s' "$fam" | tr '[:upper:]' '[:lower:]')" in "$cask"*) continue 2 ;; esac
+    done
+    case " $hand " in *" $fam "*) ;; *) hand="$hand $fam" ;; esac
+  done
+  [ -n "$hand" ] && printf '  %-40s%s  (fonts installed by hand)\n' "~/Library/Fonts" "$hand"
+
+  section "Not carried by rsync: export first if you need it"
+  for p in /opt/homebrew/var/postgres* /opt/homebrew/var/mysql /opt/homebrew/var/redis /opt/homebrew/var/mongodb; do
+    [ -d "$p" ] && printf '  %-40s %s  (Homebrew database: dump it)\n' "$p" "$(size_of "$p")"
+  done
+  p="$HOME/Library/Containers/com.docker.docker"
+  [ -d "$p" ] && printf '  %-40s %s  (Docker Desktop images and volumes)\n' "Docker Desktop" "$(size_of "$p")"
+  local agents
+  agents=$(find "$HOME/Library/LaunchAgents" -maxdepth 1 -name '*.plist' 2>/dev/null | sed 's|.*/|    |' | sort)
+  if [ -n "$agents" ]; then
+    echo "  ~/Library/LaunchAgents: apps add their own again, recreate the rest if you still need them"
+    echo "$agents"
+  fi
   section "Do not copy: sign in again or generate new"
   for p in "${REAUTH_PATHS[@]}"; do
     [ -e "$HOME/$p" ] && printf '  %s\n' "~/$p"
@@ -115,7 +146,7 @@ verify() {
   done
 
   section "GitHub SSH identities"
-  for alias in github.com-personal github.com-apc github.com; do
+  for alias in github.com-personal github.com-apc github.com github.com-rb; do
     out=$(ssh -T -o BatchMode=yes -o ConnectTimeout=5 "git@$alias" 2>&1 || true)
     if [[ "$out" == *"successfully authenticated"* ]]; then ok "$alias"; else bad "$alias"; fi
   done
