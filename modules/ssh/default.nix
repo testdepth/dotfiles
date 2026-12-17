@@ -16,6 +16,7 @@ in
       "github.com-personal" = github "github-personal";
       "github.com-apc" = github "github-apc";
       "github.com" = github "github-rb";
+      "github.com-rb" = github "github-rb"; # older clones use this alias
     };
   };
 }
