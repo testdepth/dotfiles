@@ -29,7 +29,6 @@ ensure poetry bash -c 'curl -sSL https://install.python-poetry.org | python3 -'
 
 step "uv and pipx tools"
 ensure keyring uv tool install keyring --with keyrings-google-artifactregistry-auth
-ensure omnigent uv tool install 'omnigent[copilot]'
 if have pipx; then
   ensure whisper pipx install openai-whisper
 else
