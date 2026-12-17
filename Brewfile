@@ -48,6 +48,7 @@ brew "poppler"
 brew "telnet"
 brew "tmux"
 brew "tree"
+brew "mas" # installs the App Store apps below
 
 # CLIs shipped as casks
 cask "copilot-cli"
@@ -61,6 +62,7 @@ cask "dbeaver-community"
 cask "deepl"
 cask "figma"
 cask "ghostty"
+cask "github-copilot-app"
 cask "libreoffice"
 cask "linear-linear"
 cask "microsoft-azure-storage-explorer"
@@ -75,3 +77,9 @@ cask "whatsapp"
 
 # Fonts
 cask "font-hack-nerd-font"
+
+# App Store apps: sign in to the App Store first (mas can't sign in for you)
+mas "German English Dictionary +", id: 1387900895
+mas "Microsoft To Do", id: 1274495053
+mas "MiniPlay", id: 936243210
+mas "Windows App", id: 1295203466

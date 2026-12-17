@@ -65,6 +65,7 @@ in
 
     # Node (for various tools)
     nodejs_22
+    pnpm # switches to the version a repo's packageManager field pins
   ];
 
   modules.cli.claude.enable = true;

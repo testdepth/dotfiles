@@ -22,7 +22,7 @@ This lists repos with uncommitted, stashed or unpushed work (and gitignored `.en
 
 ### 2. On the new Mac
 
-Sign in and let IT/Company Portal finish first. You need admin rights (Nix and Homebrew use `sudo`). Keep the same user name as on the old Mac if you can: git worktrees, Claude Code project memory and direnv's allow list store full paths. Then:
+Sign in and let IT/Company Portal finish first, and sign in to the App Store so `brew bundle` can install the App Store apps. You need admin rights (Nix and Homebrew use `sudo`). Keep the same user name as on the old Mac if you can: git worktrees, Claude Code project memory and direnv's allow list store full paths. Then:
 
 ```bash
 xcode-select --install
@@ -44,13 +44,15 @@ git clone https://github.com/testdepth/dotfiles.git ~/code/dotfiles
 4. runs `post-install.sh`: Claude Code, OpenCode, cursor-agent, poetry, uv/pipx/npm/dotnet tools, Claude MCP servers, the work git identity (asks for the email) and **new SSH keys** (`~/.ssh/github-{personal,apc,rb}`, public keys printed at the end)
 5. sets fish as the login shell, switches this repo's remote to SSH once the personal key works, runs `direnv allow`
 
+If `brew bundle` stops at "already an App at …" because IT installed that app first, run `brew install --cask --adopt <cask>`, or move the app to the Trash and run `brew bundle` again.
+
 ### 3. Finish by hand
 
 - Add each new public key to its GitHub account
 - Copy from the old Mac: the `rsync` command and file list that `migration-check.sh` printed (`~/code`, `~/.agents/skills`, `~/.claude/projects`, `~/.config/git/work.gitconfig`, `~/.dbt/profiles.yml`, `~/.kube/config`, fish history, direnv's allow list, fonts installed by hand, …). Skip Desktop and Documents if iCloud syncs them
 - Sign in: `gh auth login`, `gcloud auth login`, `gcloud auth application-default login`, `az login`, `aws configure sso`, `docker login`, `opencode auth login`
 - OpenCode MCP tokens: create new ones, then `set -Ux GITHUB_IT_MCP_TOKEN …` and `set -Ux GITHUB_APC_MCP_TOKEN …`
-- Apps outside the Brewfile: Docker Desktop and Chrome (Self Service), fp (Fiberplane), App Store apps. Intel-only apps need Rosetta: `softwareupdate --install-rosetta`
+- Apps outside the Brewfile: Docker Desktop and Chrome (Self Service), fp (Fiberplane), Pages (App Store). Intel-only apps need Rosetta: `softwareupdate --install-rosetta`
 - Open Ghostty, run `nvim` once to install plugins
 
 Then check:

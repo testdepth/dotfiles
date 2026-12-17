@@ -32,6 +32,8 @@ COPY_PATHS=(
   .bigqueryrc
   .boto
   .aws/config
+  Library/DBeaverData/workspace6/General/Scripts
+  Library/DBeaverData/workspace6/General/.dbeaver/data-sources.json
   Desktop
   Documents
   data
@@ -49,6 +51,7 @@ REAUTH_PATHS=(
   .npmrc
   .mcp-auth
   .local/share/opencode/auth.json
+  Library/DBeaverData/workspace6/General/.dbeaver/credentials-config.json
 )
 
 section() { printf '\n== %s ==\n' "$*"; }
